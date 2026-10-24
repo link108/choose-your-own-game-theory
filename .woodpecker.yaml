@@ -24,7 +24,7 @@ steps:
       - uv run pytest
 
   - name: frontend-build
-    image: node:22-alpine
+    image: node:22.23.4-alpine
     commands:
       - cd frontend
       - npm ci

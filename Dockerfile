@@ -1,5 +1,5 @@
 # Stage 1: build the SPA
-FROM node:22-alpine AS frontend
+FROM node:22.23.4-alpine AS frontend
 WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json* ./
 RUN npm install
