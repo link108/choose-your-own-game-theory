@@ -7,7 +7,7 @@ import uuid
 from datetime import UTC, datetime
 
 import anyio.to_thread
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import delete, func, select, update
 
 from app.config import get_settings
@@ -33,7 +33,7 @@ from app.schemas import (
     RefreshRequest,
     UserOut,
 )
-from app.services import apple, auth
+from app.services import apple, auth, limits
 from app.services import email as email_svc
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -94,8 +94,11 @@ async def guest(db: DB) -> GuestAuthResponse:
 
 
 @router.post("/register", response_model=AuthResponse, status_code=201)
-async def register(body: Credentials, db: DB, session_id: SessionId) -> AuthResponse:
+async def register(
+    body: Credentials, request: Request, db: DB, session_id: SessionId
+) -> AuthResponse:
     _require_auth_enabled()
+    limits.limit_register(request)
     email = body.email.strip().lower()
     existing = await db.scalar(select(User.id).where(func.lower(User.email) == email))
     if existing is not None:
@@ -115,9 +118,10 @@ async def register(body: Credentials, db: DB, session_id: SessionId) -> AuthResp
 
 
 @router.post("/login", response_model=AuthResponse)
-async def login(body: Credentials, db: DB) -> AuthResponse:
+async def login(body: Credentials, request: Request, db: DB) -> AuthResponse:
     _require_auth_enabled()
     email = body.email.strip().lower()
+    limits.limit_login(request, email)
     user = await db.scalar(select(User).where(func.lower(User.email) == email))
     if user is None or not auth.verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=401, detail="invalid email or password")

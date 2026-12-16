@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 
 from app.deps import DB, SessionId
@@ -23,6 +23,7 @@ from app.schemas import (
     TurnOut,
 )
 from app.services import engine
+from app.services.limits import limit_ai
 from app.services.llm import LLMError
 
 router = APIRouter(prefix="/api", tags=["playthroughs"])
@@ -66,7 +67,11 @@ def _playthrough_title(playthrough: Playthrough, live_title: str) -> str:
     return title if isinstance(title, str) and title.strip() else live_title
 
 
-@router.post("/scenarios/{scenario_id}/context-intake", response_model=ContextIntakeResult)
+@router.post(
+    "/scenarios/{scenario_id}/context-intake",
+    response_model=ContextIntakeResult,
+    dependencies=[Depends(limit_ai)],
+)
 async def assess_context(
     scenario_id: uuid.UUID, body: ContextIntakeRequest, db: DB, session_id: SessionId
 ) -> ContextIntakeResult:
@@ -80,7 +85,10 @@ async def assess_context(
 
 
 @router.post(
-    "/scenarios/{scenario_id}/playthroughs", response_model=PlaythroughDetail, status_code=201
+    "/scenarios/{scenario_id}/playthroughs",
+    response_model=PlaythroughDetail,
+    status_code=201,
+    dependencies=[Depends(limit_ai)],
 )
 async def start_playthrough(
     scenario_id: uuid.UUID, body: StartPlaythroughRequest, db: DB, session_id: SessionId
@@ -182,7 +190,11 @@ async def get_playthrough(
     )
 
 
-@router.post("/playthroughs/{playthrough_id}/choice", response_model=TurnOut)
+@router.post(
+    "/playthroughs/{playthrough_id}/choice",
+    response_model=TurnOut,
+    dependencies=[Depends(limit_ai)],
+)
 async def choose(
     playthrough_id: uuid.UUID, body: ChoiceRequest, db: DB, session_id: SessionId
 ) -> TurnOut:
@@ -196,7 +208,11 @@ async def choose(
     return _turn_out(turn)
 
 
-@router.post("/playthroughs/{playthrough_id}/suggest-action", response_model=SuggestActionResult)
+@router.post(
+    "/playthroughs/{playthrough_id}/suggest-action",
+    response_model=SuggestActionResult,
+    dependencies=[Depends(limit_ai)],
+)
 async def suggest_action(
     playthrough_id: uuid.UUID, body: SuggestActionRequest, db: DB, session_id: SessionId
 ) -> SuggestActionResult:
@@ -210,7 +226,11 @@ async def suggest_action(
     return SuggestActionResult(accepted=accepted, reason=reason, turn=_turn_out(turn))
 
 
-@router.post("/playthroughs/{playthrough_id}/regenerate", response_model=TurnOut)
+@router.post(
+    "/playthroughs/{playthrough_id}/regenerate",
+    response_model=TurnOut,
+    dependencies=[Depends(limit_ai)],
+)
 async def regenerate(playthrough_id: uuid.UUID, db: DB, session_id: SessionId) -> TurnOut:
     playthrough, scenario = await _get_owned_playthrough(db, playthrough_id, session_id)
     try:
@@ -232,7 +252,11 @@ async def abandon(playthrough_id: uuid.UUID, db: DB, session_id: SessionId) -> P
     return PlaythroughOut.model_validate(playthrough)
 
 
-@router.post("/playthroughs/{playthrough_id}/analysis", response_model=PlaythroughAnalysis)
+@router.post(
+    "/playthroughs/{playthrough_id}/analysis",
+    response_model=PlaythroughAnalysis,
+    dependencies=[Depends(limit_ai)],
+)
 async def analyze(playthrough_id: uuid.UUID, db: DB, session_id: SessionId) -> PlaythroughAnalysis:
     playthrough, scenario = await _get_owned_playthrough(db, playthrough_id, session_id)
     try:
