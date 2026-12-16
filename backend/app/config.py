@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     deepseek_base_url: str = "https://api.deepseek.com"
     deepseek_model: str = "deepseek-chat"
     llm_max_attempts: int = 3
+    # spending limits: model calls (retries included) the whole app may make per day, and
+    # AI requests one client address may make per hour
+    llm_calls_per_day: int = 300
+    llm_requests_per_client_hour: int = 40
     static_dir: str = ""
     # signs auth JWTs; register/login are disabled while unset
     jwt_secret: str = ""

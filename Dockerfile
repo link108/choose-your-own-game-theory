@@ -24,5 +24,10 @@ ENV STATIC_DIR=/srv/static \
     GIT_SHA=${GIT_SHA}
 EXPOSE 8000
 
+# Serve the internet as an unprivileged user. Numeric, so Kubernetes' runAsNonRoot can
+# verify it; the home directory is for uv's cache.
+RUN useradd --uid 10001 --create-home app
+USER 10001
+
 # migrations run at container start so k3s deploys stay a single step
 CMD ["sh", "-c", "uv run --no-sync alembic upgrade head && uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port 8000"]

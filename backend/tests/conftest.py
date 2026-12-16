@@ -8,6 +8,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.db import Base, get_db
 from app.main import app
+from app.services import limits
 
 
 @pytest_asyncio.fixture
@@ -147,6 +148,14 @@ class FakeChat:
         if len(self.responses) > 1:
             return self.responses.pop(0)
         return self.responses[0]
+
+
+@pytest.fixture(autouse=True)
+def fresh_limits():
+    """Rate-limit counters are process-wide; don't let one test use up another's budget."""
+    limits.window.clear()
+    yield
+    limits.window.clear()
 
 
 @pytest.fixture

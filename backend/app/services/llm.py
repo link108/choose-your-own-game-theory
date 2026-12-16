@@ -5,7 +5,8 @@ Every generation flows through `generate()`, which:
   2. otherwise calls DeepSeek in JSON mode
   3. validates the output against a Pydantic schema (shape + semantic rules)
   4. on validation failure, retries with the validation errors fed back to the model
-  5. persists the successful response so replays are free and auditable
+  5. counts every attempt against the app-wide daily budget (app.services.limits)
+  6. persists the successful response so replays are free and auditable
 """
 
 import hashlib
@@ -22,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import get_settings
 from app.metrics import CACHE_REQUESTS, llm_operation, observe_dependency
 from app.models import LLMCall
+from app.services.limits import spend_llm_call
 
 logger = logging.getLogger(__name__)
 
@@ -107,6 +109,7 @@ async def generate[T: BaseModel](
 
     last_error = ""
     for attempt in range(settings.llm_max_attempts):
+        spend_llm_call()
         started_at = time.perf_counter()
         try:
             content = await _chat(messages)

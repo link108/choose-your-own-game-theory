@@ -3,7 +3,7 @@ session), per-scenario records, and the cross-run progress insight."""
 
 import uuid
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,6 +12,7 @@ from app.models import Playthrough, Scenario, ScenarioInsight, Turn
 from app.routers.scenarios import get_readable_scenario
 from app.schemas import ScenarioInsightOut, ScenarioProgress, ScenarioStats, UserStats
 from app.services import engine
+from app.services.limits import limit_ai
 from app.services.llm import LLMError
 
 router = APIRouter(prefix="/api", tags=["stats"])
@@ -118,7 +119,11 @@ async def get_insight(
     return _insight_out(insight)
 
 
-@router.post("/scenarios/{scenario_id}/insight", response_model=ScenarioInsightOut)
+@router.post(
+    "/scenarios/{scenario_id}/insight",
+    response_model=ScenarioInsightOut,
+    dependencies=[Depends(limit_ai)],
+)
 async def generate_insight(
     scenario_id: uuid.UUID, db: DB, session_id: SessionId
 ) -> ScenarioInsightOut:

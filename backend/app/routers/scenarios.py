@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import or_, select
 
 from app.deps import DB, SessionId
@@ -14,6 +14,7 @@ from app.schemas import (
     ScenarioUpdateOut,
 )
 from app.services import builder
+from app.services.limits import limit_ai
 
 router = APIRouter(prefix="/api/scenarios", tags=["scenarios"])
 
@@ -45,7 +46,7 @@ async def get_readable_scenario(db: DB, scenario_id: uuid.UUID, session_id: uuid
     return scenario
 
 
-@router.post("/draft", response_model=ScenarioDraft)
+@router.post("/draft", response_model=ScenarioDraft, dependencies=[Depends(limit_ai)])
 async def draft_scenario(body: DraftRequest, db: DB, session_id: SessionId) -> ScenarioDraft:
     return await builder.draft_scenario(db, body.concept)
 
