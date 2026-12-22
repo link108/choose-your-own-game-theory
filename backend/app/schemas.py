@@ -545,6 +545,15 @@ class LivingUpdateDraft(BaseModel):
             raise ValueError("a relevant update must include the full revised scenario")
         if len(self.source_indices) < 2:
             raise ValueError("a relevant update must cite at least two sources")
+        # the revision is published as-is, and ScenarioOut needs at least one role: an
+        # empty cast here 500s the whole catalog, as an output-truncated draft did in
+        # October. Reject it so the model is asked again instead.
+        if not self.scenario.roles:
+            raise ValueError("the revised scenario must keep its roles; never drop the cast")
+        for role in self.scenario.roles:
+            Role.model_validate(role)
+        for npc in self.scenario.npcs:
+            NPC.model_validate(npc)
         return self
 
 

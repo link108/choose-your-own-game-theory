@@ -361,3 +361,30 @@ async def test_irrelevant_news_creates_no_draft(
     assert body["drafts_created"] == 0
     res = await client.get("/api/admin/living/updates", headers=admin_headers)
     assert res.json() == []
+
+
+async def test_draft_that_drops_the_cast_is_not_published(
+    client, admin_headers, fake_articles, fake_chat
+):
+    """A draft whose revised scenario has no roles (as an output-truncated one did in
+    production) must not reach the live scenario: ScenarioOut needs a role, so one empty
+    cast would 500 the whole catalog."""
+    draft = json.loads(living_draft_json())
+    draft["scenario"]["roles"] = []
+    draft["scenario"]["npcs"] = []
+    fake = fake_chat(json.dumps(draft))
+    scenario_id = await _create_scenario(client)
+    await _make_living(client, scenario_id, admin_headers)
+
+    res = await client.post("/api/admin/living/run", headers=admin_headers, json={})
+    body = res.json()
+    assert body["drafts_created"] == 0
+    assert "never drop the cast" in body["errors"][0]
+    # each failed attempt goes back to the model with the reason
+    assert len(fake.calls) == 3
+
+    res = await client.get(f"/api/scenarios/{scenario_id}")
+    assert res.json()["roles"] == SCENARIO_BODY["roles"]
+    assert res.json()["premise"] == SCENARIO_BODY["premise"]
+    res = await client.get("/api/catalog")
+    assert res.status_code == 200
