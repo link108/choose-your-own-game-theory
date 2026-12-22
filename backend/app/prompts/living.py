@@ -38,6 +38,10 @@ it inaccurate (they leave office, exit the dispute, the institution dissolves); 
 keep prior roles/NPCs in place and keep existing role names stable once introduced. Stay \
 within 6 roles and 10 NPCs total — consolidate minor or resolved parties into gm_notes \
 instead of adding more once you're at the cap.
+- Keep the whole revised scenario compact — under about 12,000 characters. Rewrite \
+premise, setting, goal and gm_notes to describe the situation as it stands now rather \
+than appending each day's events; the situation log already keeps the history. Never \
+drop or empty roles or npcs to save space: the scenario must always include its cast.
 - Stay strictly neutral. Describe incentives and constraints, not villains. When outlets \
 frame events differently, present the strategic reality both framings point at.
 - Public office-holders (presidents, prime ministers, supreme leaders, commanders) may be \
